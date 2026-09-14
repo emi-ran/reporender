@@ -55,6 +55,9 @@ export function resolveSafeTarget(href: string, docDir: string, rootDir: string)
       return null;
     }
     const cleanRel = decodeURIComponent(href.split('?')[0].split('#')[0]);
+    if (/^[a-zA-Z]:[\\/]/.test(cleanRel) || cleanRel.startsWith('\\\\')) {
+      return null;
+    }
     const targetPath = path.resolve(docDir, cleanRel);
     if (!isSafePath(targetPath, rootDir) && !isSafePath(targetPath, docDir)) {
       return null;
