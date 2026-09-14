@@ -9,9 +9,9 @@ describe('MarkdownRenderer', () => {
     const md = '# Hello World\n## Hello World\n### Special & Chars!';
     const html = renderer.render(md);
 
-    assert.match(html, /<h1 id="hello-world">Hello World<\/h1>/);
-    assert.match(html, /<h2 id="hello-world-1">Hello World<\/h2>/);
-    assert.match(html, /<h3 id="special-chars">Special &amp; Chars!<\/h3>/);
+    assert.match(html, /<h1 id="hello-world">Hello World<\/h1><a id="user-content-hello-world" class="anchor"/);
+    assert.match(html, /<h2 id="hello-world-1">Hello World<\/h2><a id="user-content-hello-world-1" class="anchor"/);
+    assert.match(html, /<h3 id="special-chars">Special &amp; Chars!<\/h3><a id="user-content-special-chars" class="anchor"/);
   });
 
   it('renders bold, italic, strikethrough, and inline code', () => {

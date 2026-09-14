@@ -53,4 +53,18 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           files: '*.vsix'
-          generate_release_notes: true
+          generate_release_notes: false
+          body: |
+            ## RepoRender ${{ github.ref_name }}
+
+            First public release of RepoRender: GitHub-like Markdown rendering for VS Code, Antigravity IDE, and Open VSX-compatible editors.
+
+            ### Highlights
+            - GitHub Flavored Markdown with alerts, tables, task lists, syntax highlighting, raw safe HTML, and stable heading links.
+            - Browser mock preview with live updates, theme switching, safe relative resources, heading permalinks, and code-copy controls.
+            - Local-first architecture: loopback-only browser server, HTML sanitization, strict CSP, and traversal protection.
+
+            ### Install
+            Download release `.vsix` asset, then use **Extensions: Install from VSIX...** in your editor.
+
+            See [README.md](https://github.com/${{ github.repository }}/blob/${{ github.ref_name }}/README.md) for setup and usage.

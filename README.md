@@ -66,7 +66,7 @@ When installed manually via a `.vsix` package, VS Code does not support silent, 
 
 ## Features
 
-- **GitHub Flavored Markdown (GFM):** Tables with alternating rows, task lists with checkboxes, strikethrough, autolinks, blockquotes, and deterministic heading anchor links.
+- **GitHub Flavored Markdown (GFM):** Tables with alternating rows, task lists with checkboxes, strikethrough, autolinks, blockquotes, deterministic GitHub heading permalink links, and emoji-aware heading slugs.
 - **GitHub Callout Alerts:** Native visual support for all 5 GitHub callout alert types:
   - `[!NOTE]`
   - `[!TIP]`
@@ -74,7 +74,7 @@ When installed manually via a `.vsix` package, VS Code does not support silent, 
   - `[!WARNING]`
   - `[!CAUTION]`
 - **Raw Safe HTML:** Seamlessly renders standard README elements such as `<p align="center">`, `<div align="center">`, `<details>`, `<summary>`, `<kbd>`, `<br/>`, `<table>`, and badge images without displaying unparsed raw tags.
-- **Syntax Highlighting:** Fenced code blocks highlighted with GitHub-aligned dark and light code themes.
+- **Syntax Highlighting:** Fenced code blocks highlighted with GitHub-aligned dark and light code themes, plus browser-preview copy controls.
 - **Dark & Light Themes:** Persists your theme selection across sessions and preview windows.
 - **Browser Repository Mock:** Local loopback HTTP preview presenting your README within a mock GitHub repository frame.
 - **Live Updating with Stable Scroll:** Debounced live rendering keeps your scroll position intact while typing.

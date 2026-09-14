@@ -68,7 +68,7 @@ export class MarkdownRenderer {
       .replace(/[^\p{L}\p{N}\s-]/gu, '')
       .replace(/\s+/g, '-')
       .replace(/-+/g, '-')
-      .replace(/^-|-$/g, '') || 'heading';
+      .replace(/-$/g, '') || 'heading';
   }
 
   public render(markdown: string, options?: RenderOptions): string {
@@ -77,7 +77,7 @@ export class MarkdownRenderer {
   }
 
   private sanitize(html: string, resolver?: ResourceResolver): string {
-    return sanitizeHtml(html, {
+    return this.addHeadingAnchors(sanitizeHtml(html, {
       allowedTags: [
         'h1', 'h2', 'h3', 'h4', 'h5', 'h6',
         'blockquote', 'p', 'a', 'ul', 'ol',
@@ -90,7 +90,7 @@ export class MarkdownRenderer {
         'input'
       ],
       allowedAttributes: {
-        '*': ['class', 'id', 'dir', 'style', 'title', 'align', 'aria-hidden'],
+        '*': ['class', 'id', 'dir', 'style', 'title', 'align', 'aria-hidden', 'aria-label', 'tabindex'],
         'a': ['href', 'name', 'target', 'rel'],
         'img': ['src', 'alt', 'width', 'height', 'loading'],
         'table': ['width', 'border', 'cellspacing', 'cellpadding'],
@@ -128,6 +128,22 @@ export class MarkdownRenderer {
           return { tagName: 'span', attribs: {} };
         }
       }
+    }));
+  }
+
+  private addHeadingAnchors(html: string): string {
+    return html.replace(/<h([1-6])([^>]*)>([\s\S]*?)<\/h\1>/g, (_match, level: string, attributes: string, content: string) => {
+      const idMatch = attributes.match(/\bid="([^"]+)"/);
+      const visibleText = content.replace(/<[^>]*>/g, '').replace(/&amp;/g, '&');
+      const slug = idMatch?.[1] || this.slugify(visibleText);
+      const anchorId = `user-content-${slug}`;
+      const label = escapeHtml(`Permalink: ${visibleText}`);
+      const anchor = `<a id="${anchorId}" class="anchor" aria-label="${label}" href="#${slug}"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a>`;
+      return `<div class="markdown-heading"><h${level}${attributes}>${content}</h${level}>${anchor}</div>`;
     });
   }
+}
+
+function escapeHtml(text: string): string {
+  return text.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 }
