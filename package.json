@@ -1,0 +1,144 @@
+{
+  "name": "reporender",
+  "displayName": "RepoRender",
+  "description": "GitHub-like Markdown Preview",
+  "version": "0.1.0",
+  "private": true,
+  "publisher": "reporender",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/emi-ran/reporender.git"
+  },
+  "bugs": {
+    "url": "https://github.com/emi-ran/reporender/issues"
+  },
+  "homepage": "https://github.com/emi-ran/reporender#readme",
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": [
+    "Other",
+    "Visualization"
+  ],
+  "keywords": [
+    "markdown",
+    "preview",
+    "github",
+    "readme",
+    "gfm"
+  ],
+  "main": "./dist/extension.js",
+  "activationEvents": [
+    "onLanguage:markdown"
+  ],
+  "contributes": {
+    "commands": [
+      {
+        "command": "reporender.openPreview",
+        "title": "RepoRender: Open Preview",
+        "icon": "$(preview)"
+      },
+      {
+        "command": "reporender.openInBrowser",
+        "title": "RepoRender: Open in Browser",
+        "icon": "$(globe)"
+      },
+      {
+        "command": "reporender.toggleTheme",
+        "title": "RepoRender: Toggle Theme",
+        "icon": "$(color-mode)"
+      },
+      {
+        "command": "reporender.checkForUpdates",
+        "title": "RepoRender: Check for Updates"
+      }
+    ],
+    "menus": {
+      "editor/title": [
+        {
+          "command": "reporender.openPreview",
+          "when": "editorLangId == markdown",
+          "group": "navigation@1"
+        },
+        {
+          "command": "reporender.openInBrowser",
+          "when": "editorLangId == markdown",
+          "group": "navigation@2"
+        }
+      ],
+      "commandPalette": [
+        {
+          "command": "reporender.openPreview",
+          "when": "editorLangId == markdown || resourceExtname == .md"
+        },
+        {
+          "command": "reporender.openInBrowser",
+          "when": "editorLangId == markdown || resourceExtname == .md"
+        },
+        {
+          "command": "reporender.toggleTheme"
+        },
+        {
+          "command": "reporender.checkForUpdates"
+        }
+      ]
+    },
+    "configuration": {
+      "title": "RepoRender",
+      "properties": {
+        "reporender.defaultTheme": {
+          "type": "string",
+          "enum": [
+            "dark",
+            "light"
+          ],
+          "default": "dark",
+          "description": "Default theme for RepoRender Markdown preview."
+        },
+        "reporender.liveUpdate": {
+          "type": "boolean",
+          "default": true,
+          "description": "Automatically update the preview when editing Markdown."
+        },
+        "reporender.updateDelay": {
+          "type": "number",
+          "default": 150,
+          "description": "Debounce delay in milliseconds for live preview updates."
+        },
+        "reporender.browserMock": {
+          "type": "boolean",
+          "default": true,
+          "description": "Display GitHub-like repository layout in browser preview."
+        },
+        "reporender.checkForUpdates": {
+          "type": "boolean",
+          "default": true,
+          "description": "Check for new RepoRender releases on startup (at most once every 24 hours)."
+        }
+      }
+    }
+  },
+  "scripts": {
+    "compile": "node ./esbuild.mjs",
+    "watch": "node ./esbuild.mjs --watch",
+    "lint": "tsc --noEmit",
+    "typecheck": "tsc --noEmit",
+    "test": "node --test dist/test/*.test.js",
+    "build:test": "tsc -p tsconfig.test.json",
+    "test:all": "npm run build:test && npm test",
+    "package": "npx @vscode/vsce package --no-dependencies"
+  },
+  "devDependencies": {
+    "@types/markdown-it": "^14.1.1",
+    "@types/node": "^20.11.24",
+    "@types/sanitize-html": "^2.11.0",
+    "@types/vscode": "^1.85.0",
+    "esbuild": "^0.21.5",
+    "highlight.js": "^11.9.0",
+    "markdown-it": "^14.1.0",
+    "markdown-it-task-lists": "^2.1.1",
+    "sanitize-html": "^2.13.0",
+    "typescript": "^5.4.5"
+  }
+}
