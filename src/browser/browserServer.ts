@@ -4,8 +4,9 @@ import * as fs from 'fs';
 import * as crypto from 'crypto';
 import type * as vscode from 'vscode';
 import { MarkdownRenderer } from '../renderer/markdownRenderer';
-import { isSafePath, ResourceResolver } from '../renderer/resourceResolver';
+import { isMarkdownPath, isSafePath, ResourceResolver, safeDecode } from '../renderer/resourceResolver';
 import { generateBrowserPage } from './browserTemplate';
+import { renderFileView } from './fileView';
 
 function getWorkspaceFolder(uri: any): { uri: { fsPath: string } } | undefined {
   try {
@@ -240,17 +241,22 @@ export class BrowserPreviewServer {
       return;
     }
 
-    // Workspace / document relative files: /${sessionId}/files/*
-    if (subPath.startsWith('/files/')) {
+    // Linked files: /view/* renders Markdown, /files/* shows images and read-only source
+    const fileRoute = subPath.match(/^\/(files|view)\/(.*)$/);
+    if (fileRoute) {
       let relativeFile: string;
       try {
-        relativeFile = decodeURIComponent(subPath.slice('/files/'.length));
+        relativeFile = decodeURIComponent(fileRoute[2]);
       } catch {
         res.writeHead(400, { 'Content-Type': 'text/plain' });
         res.end('Bad Request');
         return;
       }
-      this.handleWorkspaceFile(session, relativeFile, res);
+      if (fileRoute[1] === 'view') {
+        this.handleLinkedMarkdown(session, relativeFile, res);
+      } else {
+        this.handleWorkspaceFile(session, relativeFile, res);
+      }
       return;
     }
 
@@ -259,20 +265,45 @@ export class BrowserPreviewServer {
   }
 
   private handleIndex(session: DocumentSession, res: http.ServerResponse): void {
-    const doc = session.document;
-    const repoInfo = this.getRepoInfo(doc);
-    const renderedHtml = this.renderDocument(session);
+    this.sendPage(session, session.document.fileName, this.renderDocument(session), true, res);
+  }
+
+  private handleLinkedMarkdown(session: DocumentSession, relativeFile: string, res: http.ServerResponse): void {
+    const target = this.resolveWorkspaceFile(session, relativeFile, res);
+    if (!target) {
+      return;
+    }
+    if (!isMarkdownPath(target)) {
+      res.writeHead(404, { 'Content-Type': 'text/plain' });
+      res.end('Not Found');
+      return;
+    }
+
+    const resolver = this.createResolver(session, path.dirname(target));
+    const renderedHtml = this.renderer.render(fs.readFileSync(target, 'utf8'), { resolver });
+    this.sendPage(session, target, renderedHtml, false, res);
+  }
+
+  private sendPage(
+    session: DocumentSession,
+    filePath: string,
+    renderedHtml: string,
+    live: boolean,
+    res: http.ServerResponse
+  ): void {
+    const repoInfo = this.getRepoInfo(session.document, filePath);
     const savedTheme = this.context.globalState?.get<'dark' | 'light'>?.('reporender.theme', 'dark') ?? 'dark';
 
     const html = generateBrowserPage({
       owner: repoInfo.owner,
       repo: repoInfo.repo,
       branch: repoInfo.branch,
-      fileName: path.basename(doc.fileName),
+      fileName: path.basename(filePath),
       relativePath: repoInfo.relativePath,
       renderedHtml,
       theme: savedTheme,
-      sessionId: session.id
+      sessionId: session.id,
+      live
     });
 
     res.writeHead(200, {
@@ -321,7 +352,7 @@ export class BrowserPreviewServer {
     fs.createReadStream(safeTarget).pipe(res);
   }
 
-  private handleWorkspaceFile(session: DocumentSession, relativeFile: string, res: http.ServerResponse): void {
+  private resolveWorkspaceFile(session: DocumentSession, relativeFile: string, res: http.ServerResponse): string | null {
     const docDir = path.dirname(session.document.uri.fsPath);
     const workspaceFolder = getWorkspaceFolder(session.document.uri);
     const rootDir = workspaceFolder ? workspaceFolder.uri.fsPath : docDir;
@@ -331,38 +362,74 @@ export class BrowserPreviewServer {
     if (!isSafePath(safeTarget, rootDir) && !isSafePath(safeTarget, docDir)) {
       res.writeHead(403, { 'Content-Type': 'text/plain' });
       res.end('Forbidden: Access outside root denied');
-      return;
+      return null;
     }
 
     if (!fs.existsSync(safeTarget) || !fs.statSync(safeTarget).isFile()) {
       res.writeHead(404, { 'Content-Type': 'text/plain' });
       res.end('Not Found');
+      return null;
+    }
+
+    return safeTarget;
+  }
+
+  private handleWorkspaceFile(session: DocumentSession, relativeFile: string, res: http.ServerResponse): void {
+    const target = this.resolveWorkspaceFile(session, relativeFile, res);
+    if (!target) {
       return;
     }
 
-    const mimeType = this.getMimeType(safeTarget);
-    res.writeHead(200, { 'Content-Type': mimeType });
-    fs.createReadStream(safeTarget).pipe(res);
+    // Only images are served as-is. HTML, JS and the rest are shown as escaped source and never run.
+    const mimeType = this.getMimeType(target);
+    if (!mimeType.startsWith('image/')) {
+      this.sendPage(session, target, renderFileView(target), false, res);
+      return;
+    }
+
+    res.writeHead(200, {
+      'Content-Type': mimeType,
+      'X-Content-Type-Options': 'nosniff',
+      'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'; sandbox"
+    });
+    fs.createReadStream(target).pipe(res);
   }
 
   private renderDocument(session: DocumentSession): string {
-    const resolver: ResourceResolver = {
-      // Encode full reference so ../ stays data for server-side root validation.
-      resolveImage: (src: string) => `/${session.id}/files/${encodeURIComponent(src)}`,
-      resolveLink: (href: string) => href
-    };
-
+    const resolver = this.createResolver(session, path.dirname(session.document.uri.fsPath));
     return this.renderer.render(session.document.getText(), { resolver });
   }
 
-  private getRepoInfo(document: vscode.TextDocument): { owner: string; repo: string; branch: string; relativePath: string } {
+  private createResolver(session: DocumentSession, baseDir: string): ResourceResolver {
+    const docDir = path.dirname(session.document.uri.fsPath);
+    // Server routes are relative to the previewed document, links are relative to their own file.
+    // Encode the full reference so ../ stays data for server-side root validation.
+    const toRoute = (route: 'files' | 'view', reference: string) => {
+      const decoded = safeDecode(reference);
+      const relative = baseDir === docDir ? decoded : path.relative(docDir, path.resolve(baseDir, decoded)).replace(/\\/g, '/');
+      return `/${session.id}/${route}/${encodeURIComponent(relative)}`;
+    };
+
+    return {
+      resolveImage: (src: string) => toRoute('files', src.split(/[?#]/)[0]),
+      resolveLink: (href: string) => {
+        const [, target, hash = ''] = href.match(/^([^?#]*)(?:\?[^#]*)?(#.*)?$/) ?? [];
+        if (!target) {
+          return href;
+        }
+        return toRoute(isMarkdownPath(safeDecode(target)) ? 'view' : 'files', target) + hash;
+      }
+    };
+  }
+
+  private getRepoInfo(document: vscode.TextDocument, filePath: string): { owner: string; repo: string; branch: string; relativePath: string } {
     const workspaceFolder = getWorkspaceFolder(document.uri);
     const docPath = document.uri.fsPath;
     const docDir = path.dirname(docPath);
     const rootDir = workspaceFolder ? workspaceFolder.uri.fsPath : docDir;
 
     const repoName = workspaceFolder ? path.basename(workspaceFolder.uri.fsPath) : path.basename(docDir);
-    const relativePath = path.relative(rootDir, docPath).replace(/\\/g, '/');
+    const relativePath = path.relative(rootDir, filePath).replace(/\\/g, '/');
 
     // Attempt to read branch from git HEAD safely without executing commands
     let branch = 'main';

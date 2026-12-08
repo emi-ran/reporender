@@ -54,14 +54,4 @@ jobs:
         with:
           files: '*.vsix'
           generate_release_notes: false
-          body: |
-            ## RepoRender ${{ github.ref_name }}
-
-            First public RepoRender release. GitHub-like Markdown preview for VS Code, Antigravity IDE, and Open VSX-compatible editors.
-
-            Includes GitHub heading permalinks, browser code-copy controls, live browser updates, safe relative resources, sanitization, and strict CSP protections.
-
-            ### Install
-            Download release `.vsix` asset, then use **Extensions: Install from VSIX...** in your editor.
-
-            See [README.md](https://github.com/${{ github.repository }}/blob/${{ github.ref_name }}/README.md) for setup and usage.
+          body_path: .github/release-notes.md

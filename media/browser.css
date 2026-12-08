@@ -43,6 +43,16 @@
   text-decoration: none;
 }
 
+.home-link {
+  display: flex;
+  color: inherit;
+}
+
+.repo-owner:hover,
+.repo-name:hover {
+  text-decoration: underline;
+}
+
 .repo-divider {
   color: var(--color-fg-muted);
 }
@@ -92,7 +102,7 @@
 }
 
 .repo-container {
-  max-width: 1200px;
+  max-width: 1012px;
   margin: 24px auto;
   padding: 0 24px;
 }
@@ -167,7 +177,9 @@
 }
 
 #readme-body {
-  padding: 32px 40px;
+  max-width: none;
+  min-height: 0;
+  padding: 32px;
 }
 
 /* Live status indicator */
@@ -184,4 +196,50 @@
   height: 8px;
   border-radius: 50%;
   background-color: #238636;
+}
+
+/* Source view for linked non-Markdown files */
+#readme-body:has(.file-view) {
+  padding: 0;
+}
+
+#readme-body .file-view {
+  display: flex;
+  align-items: flex-start;
+  padding: 8px 0;
+  font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+  font-size: 12px;
+  line-height: 20px;
+}
+
+.file-view .line-numbers {
+  min-width: 56px;
+  padding: 0 16px;
+  text-align: right;
+  white-space: pre;
+  color: var(--color-fg-muted);
+  user-select: none;
+}
+
+#readme-body .file-view .code-block {
+  flex: 1;
+  min-width: 0;
+}
+
+#readme-body .file-view pre {
+  margin: 0;
+  padding: 0 48px 0 0;
+  font-size: inherit;
+  line-height: inherit;
+  background: transparent;
+  border-radius: 0;
+}
+
+#readme-body .file-view .code-copy-button {
+  top: -4px;
+}
+
+.file-view-empty {
+  color: var(--color-fg-muted);
+  text-align: center;
 }

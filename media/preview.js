@@ -75,6 +75,7 @@
         if (contentEl && typeof message.html === 'string') {
           const currentScroll = window.scrollY;
           contentEl.innerHTML = message.html;
+          window.reporenderAddCopyButtons(contentEl);
           // Maintain scroll position after content update
           window.scrollTo(0, currentScroll);
         }
@@ -86,7 +87,7 @@
   // Handle anchor and link clicks
   document.addEventListener('click', (e) => {
     const target = e.target;
-    if (!(target instanceof HTMLElement)) return;
+    if (!(target instanceof Element)) return;
     const anchor = target.closest('a');
     if (!anchor) return;
 
@@ -95,8 +96,13 @@
 
     if (href.startsWith('#')) {
       e.preventDefault();
-      const targetId = href.slice(1);
-      const targetEl = document.getElementById(targetId) || document.querySelector(`[name="${targetId}"]`);
+      let targetId = href.slice(1);
+      try {
+        targetId = decodeURIComponent(targetId);
+      } catch {
+        // keep the raw fragment
+      }
+      const targetEl = document.getElementById(targetId) || document.getElementsByName(targetId)[0];
       if (targetEl) {
         targetEl.scrollIntoView({ behavior: 'smooth' });
       }
@@ -108,6 +114,10 @@
       }
     }
   });
+
+  if (contentEl) {
+    window.reporenderAddCopyButtons(contentEl);
+  }
 
   // Initial theme button state
   const currentTheme = document.documentElement.getAttribute('data-theme') || 'dark';

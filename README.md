@@ -28,7 +28,7 @@
    - Pick the downloaded `.vsix` file.
 3. Alternatively, install from terminal:
    ```bash
-   code --install-extension reporender-0.1.0.vsix
+   code --install-extension reporender-<version>.vsix
    ```
 
 ---
@@ -74,11 +74,11 @@ When installed manually via a `.vsix` package, VS Code does not support silent, 
   - `[!WARNING]`
   - `[!CAUTION]`
 - **Raw Safe HTML:** Seamlessly renders standard README elements such as `<p align="center">`, `<div align="center">`, `<details>`, `<summary>`, `<kbd>`, `<br/>`, `<table>`, and badge images without displaying unparsed raw tags.
-- **Syntax Highlighting:** Fenced code blocks highlighted with GitHub-aligned dark and light code themes, plus browser-preview copy controls.
+- **Syntax Highlighting:** Fenced code blocks highlighted with GitHub-aligned dark and light code themes, plus copy buttons in both the editor and browser previews.
 - **Dark & Light Themes:** Persists your theme selection across sessions and preview windows.
 - **Browser Repository Mock:** Local loopback HTTP preview presenting your README within a mock GitHub repository frame.
 - **Live Updating with Stable Scroll:** Debounced live rendering keeps your scroll position intact while typing.
-- **Safe Relative Resources & Links:** Resolves relative images and workspace documents safely with traversal protection.
+- **Safe Relative Resources & Links:** Resolves relative images and workspace documents safely with traversal protection. Linked Markdown files open as previews; in the browser preview other text files open as read-only source. Linked files are never executed.
 
 ---
 
@@ -135,7 +135,7 @@ Releases are automated using GitHub Actions (`.github/workflows/release.yml`):
 2. The workflow verifies that the tag matches the version in `package.json`.
 3. Runs `npm ci`, static typecheck/lint (`npm run lint`), extension compilation (`npm run compile`), and automated test suite (`npm run test:all`).
 4. Packages a lean VSIX with zero bundled `node_modules` (`npm run package`).
-5. Publishes a GitHub Release on [emi-ran/reporender](https://github.com/emi-ran/reporender) and attaches the generated `.vsix` file.
+5. Publishes a GitHub Release on [emi-ran/reporender](https://github.com/emi-ran/reporender) and attaches the generated `.vsix` file. The release text comes from `.github/release-notes.md`; update it before tagging.
 
 ---
 

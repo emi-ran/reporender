@@ -1,7 +1,7 @@
 import * as vscode from 'vscode';
 import * as path from 'path';
 import { MarkdownRenderer } from '../renderer/markdownRenderer';
-import { ResourceResolver, resolveSafeTarget } from '../renderer/resourceResolver';
+import { isMarkdownPath, ResourceResolver, resolveSafeTarget, safeDecode } from '../renderer/resourceResolver';
 import { generateWebviewHtml } from './template';
 
 export class PreviewPanel {
@@ -168,7 +168,7 @@ export class PreviewPanel {
     const resolver: ResourceResolver = {
       resolveImage: (src: string) => {
         try {
-          const absolute = path.resolve(docDir, src);
+          const absolute = path.resolve(docDir, safeDecode(src));
           const fileUri = vscode.Uri.file(absolute);
           return this.panel.webview.asWebviewUri(fileUri).toString();
         } catch {
@@ -195,7 +195,7 @@ export class PreviewPanel {
 
       const targetUri = vscode.Uri.file(targetPath);
 
-      if (targetPath.endsWith('.md')) {
+      if (isMarkdownPath(targetPath)) {
         vscode.workspace.openTextDocument(targetUri).then((doc) => {
           vscode.window.showTextDocument(doc, vscode.ViewColumn.One).then(() => {
             PreviewPanel.createOrShow(this.context, doc, this.renderer);

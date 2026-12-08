@@ -20,6 +20,8 @@ export function generateWebviewHtml(options: WebviewTemplateOptions): string {
   const previewCssUri = webview.asWebviewUri(vscode.Uri.joinPath(extensionUri, 'media', 'preview.css'));
   const previewJsUri = webview.asWebviewUri(vscode.Uri.joinPath(extensionUri, 'media', 'preview.js'));
 
+  const copyJsUri = webview.asWebviewUri(vscode.Uri.joinPath(extensionUri, 'media', 'copy.js'));
+
   // SVG icons
   const SUN_ICON = '<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M8 12a4 4 0 1 1 0-8 4 4 0 0 1 0 8Zm0-1.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Zm5.657-8.157a.75.75 0 0 1 0 1.06l-.707.708a.75.75 0 0 1-1.06-1.061l.707-.707a.75.75 0 0 1 1.06 0Zm-9.193 9.192a.75.75 0 0 1 0 1.061l-.707.707a.75.75 0 0 1-1.06-1.06l.707-.708a.75.75 0 0 1 1.06 0ZM8 0a.75.75 0 0 1 .75.75v1a.75.75 0 0 1-1.5 0v-1A.75.75 0 0 1 8 0Zm0 13.5a.75.75 0 0 1 .75.75v1a.75.75 0 0 1-1.5 0v-1a.75.75 0 0 1 .75-.75Zm7.25-6.25a.75.75 0 0 1 0 1.5h-1a.75.75 0 0 1 0-1.5h1ZM2.5 8a.75.75 0 0 1-.75.75h-1a.75.75 0 0 1 0-1.5h1A.75.75 0 0 1 2.5 8Zm10.45 4.793a.75.75 0 0 1 1.06 0l.707.707a.75.75 0 0 1-1.06 1.06l-.707-.707a.75.75 0 0 1 0-1.06ZM3.81 3.103a.75.75 0 0 1 1.06 0l.708.708a.75.75 0 0 1-1.06 1.06l-.708-.707a.75.75 0 0 1 0-1.061Z"></path></svg>';
   const MOON_ICON = '<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M9.598 1.591a.749.749 0 0 1 .785-.175 7.001 7.001 0 1 1-8.913 8.914.75.75 0 0 1 .803-.984 5.5 5.5 0 0 0 7.042-7.043.75.75 0 0 1 .283-.712Z"></path></svg>';
@@ -49,6 +51,7 @@ export function generateWebviewHtml(options: WebviewTemplateOptions): string {
   <div id="preview-content" class="markdown-body">
     ${renderedHtml}
   </div>
+  <script nonce="${nonce}" src="${copyJsUri}"></script>
   <script nonce="${nonce}" src="${previewJsUri}"></script>
 </body>
 </html>`;

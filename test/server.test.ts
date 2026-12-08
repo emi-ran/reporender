@@ -2,6 +2,8 @@ import { describe, it, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import * as http from 'http';
 import * as path from 'path';
+import * as fs from 'fs';
+import * as os from 'os';
 import { BrowserPreviewServer } from '../src/browser/browserServer';
 import { MarkdownRenderer } from '../src/renderer/markdownRenderer';
 
@@ -110,6 +112,33 @@ describe('BrowserPreviewServer', () => {
     // Attempt traversal outside fixture folder
     const attackRes = await fetch(`http://127.0.0.1:${port}/${sessionId}/files/..%2F..%2Fpackage.json`);
     assert.ok(attackRes.status === 403 || attackRes.status === 404);
+  });
+
+  it('renders linked Markdown files and shows other linked files as escaped source', async () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'reporender-'));
+    fs.writeFileSync(path.join(dir, 'README.tr.md'), '# Merhaba\n[geri](./README.md)');
+    fs.writeFileSync(path.join(dir, 'page.html'), '<script>alert(1)</script>');
+    const doc: any = {
+      uri: { fsPath: path.join(dir, 'README.md'), toString: () => 'file:///linked/README.md' },
+      fileName: 'README.md',
+      getText: () => '[Türkçe](README.tr.md) [page](page.html)'
+    };
+
+    const sessionUrl = server.getSessionUrl(doc);
+    const origin = new URL(sessionUrl).origin;
+    const index = await (await fetch(sessionUrl)).text();
+    const [viewHref, htmlHref] = [...index.matchAll(/href="(\/[0-9a-f]+\/(?:view|files)\/[^"]+)"/g)].map((m) => m[1]);
+
+    const linked = await (await fetch(origin + viewHref)).text();
+    assert.match(linked, /Merhaba/);
+    assert.doesNotMatch(linked, /new EventSource/);
+
+    const source = await (await fetch(origin + htmlHref)).text();
+    assert.match(source, /class="file-view"/);
+    assert.doesNotMatch(source, /<script>alert/);
+    assert.ok(source.includes(`class="repo-name" href="${new URL(sessionUrl).pathname}"`));
+
+    fs.rmSync(dir, { recursive: true, force: true });
   });
 
   it('blocks path traversal over HTTP /media/ endpoint', async () => {

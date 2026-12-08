@@ -13,6 +13,19 @@ export function isAnchorUri(uri: string): boolean {
   return uri.startsWith('#');
 }
 
+export function isMarkdownPath(filePath: string): boolean {
+  return /\.(md|markdown)$/i.test(filePath);
+}
+
+/** markdown-it percent-encodes link targets; file lookups need the real name. */
+export function safeDecode(value: string): string {
+  try {
+    return decodeURIComponent(value);
+  } catch {
+    return value;
+  }
+}
+
 /**
  * Checks if a requested file path resides safely within the allowed root directory.
  * Prevents directory traversal attacks (e.g. ../../etc/passwd or Windows paths).
